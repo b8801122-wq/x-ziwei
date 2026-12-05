@@ -1,0 +1,11 @@
+{
+  "name": "x-ziwei-cf-gateway",
+  "private": true,
+  "type": "module",
+  "dependencies": {
+    "@cloudflare/containers": "^0.0.15"
+  },
+  "devDependencies": {
+    "wrangler": "^4.171.0"
+  }
+}

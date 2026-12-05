@@ -1,0 +1,27 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "x-ziwei",
+  "main": "src/cf-proxy.ts",
+  "compatibility_date": "2026-01-01",
+  "containers": [
+    {
+      "class_name": "ZiweiContainer",
+      "image": "./Dockerfile",
+      "max_instances": 2
+    }
+  ],
+  "durable_objects": {
+    "bindings": [
+      {
+        "class_name": "ZiweiContainer",
+        "name": "ZIWEI_CONTAINER"
+      }
+    ]
+  },
+  "migrations": [
+    {
+      "new_sqlite_classes": ["ZiweiContainer"],
+      "tag": "v1"
+    }
+  ]
+}
