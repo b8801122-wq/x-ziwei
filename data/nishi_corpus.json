@@ -1,0 +1,276 @@
+{
+  "version": "1.0",
+  "count": 27,
+  "entries": [
+    {
+      "id": "TJ-02A-1",
+      "source": "tianji-ziwei",
+      "episode": "2上",
+      "block": 0,
+      "time_start": "00:25:27",
+      "time_end": "00:25:43",
+      "category": "口述",
+      "text": "六亲判断局限：倪师指出「斗数批六亲本来就比较差一点」，铁板神数核对六亲较强；紫微斗数核心优势在于结合地理、环境与人事，形成上知天文、下知地理、中知人事的完整体系。"
+    },
+    {
+      "id": "TJ-P03-1",
+      "source": "tianji-ziwei",
+      "episode": "P03",
+      "block": 1,
+      "time_start": "00:01:05",
+      "time_end": "",
+      "category": "口述",
+      "text": "渡河之喻：书与文字只是渡河的船，对岸才是真理，学命理不可尽信书而忘其神。"
+    },
+    {
+      "id": "TJ-P03-2",
+      "source": "tianji-ziwei",
+      "episode": "P03",
+      "block": 32,
+      "time_start": "50:12",
+      "time_end": "51:58",
+      "category": "口述",
+      "text": "健康脏腑辨证（辰宫化忌取胃）：倪师论健康应找全盘杀星／化忌最集中的宫位，按该宫地支对应脏腑（如辰宫化忌取胃），而非单按星曜五行推脏器。"
+    },
+    {
+      "id": "TJ-P05-1",
+      "source": "tianji-ziwei",
+      "episode": "P05",
+      "block": 2,
+      "time_start": "00:07:51",
+      "time_end": "",
+      "category": "口述",
+      "text": "颧部掌权：有权的人脸上第一处看颧部，颧柄大且连到耳朵后面，掌的就是权。"
+    },
+    {
+      "id": "TJ-P05-2",
+      "source": "tianji-ziwei",
+      "episode": "P05",
+      "block": 19,
+      "time_start": "29:08",
+      "time_end": "30:37",
+      "category": "口述",
+      "text": "紫微孤帝：紫微独坐无左右辅弼会照则为孤君，自尊高但易孤立；命好不如限好（P05 32:08–33:49）。"
+    },
+    {
+      "id": "TJ-P07-1",
+      "source": "tianji-ziwei",
+      "episode": "P07",
+      "block": 3,
+      "time_start": "00:30:43",
+      "time_end": "",
+      "category": "口述",
+      "text": "晚子时与早子时：23:00–24:00 称为晚子时，根据前一天最晚的时间；过了 12 点以后为早子时，换第二天日子。"
+    },
+    {
+      "id": "TJ-P07-2",
+      "source": "tianji-ziwei",
+      "episode": "P07",
+      "block": 15,
+      "time_start": "22:05",
+      "time_end": "23:32",
+      "category": "口述",
+      "text": "文昌遇化忌：昌曲化忌主文书、契约、担保、考试或手续出现暗亏波折。"
+    },
+    {
+      "id": "TJ-P09-1",
+      "source": "tianji-ziwei",
+      "episode": "P09",
+      "block": 2,
+      "time_start": "00:03:53",
+      "time_end": "",
+      "category": "口述",
+      "text": "火贪格与火贵格：「火贪相聚的话我们叫做火贵格」，火贵格主出武贵、武官，并主突发横财。"
+    },
+    {
+      "id": "TJ-P09-2",
+      "source": "tianji-ziwei",
+      "episode": "P09",
+      "block": 16,
+      "time_start": "21:01",
+      "time_end": "22:20",
+      "category": "口述",
+      "text": "日月反背：太阳太阴落陷失辉，主劳碌奔波、早年克父母或与双亲聚少离多。"
+    },
+    {
+      "id": "TJ-P11-1",
+      "source": "tianji-ziwei",
+      "episode": "P11",
+      "block": 13,
+      "time_start": "00:50:59",
+      "time_end": "",
+      "category": "口述",
+      "text": "武贪入庙：武曲、贪狼入庙旺与落陷完全不同，武贪不发少年人，中年后方能厚积薄发。"
+    },
+    {
+      "id": "TJ-P13-1",
+      "source": "tianji-ziwei",
+      "episode": "P13",
+      "block": 13,
+      "time_start": "00:40:28",
+      "time_end": "",
+      "category": "口述",
+      "text": "明珠出海格：命宫在未，三方四正会到左边月朗天门（太阴在亥）、右边日照雷门（太阳在卯），不管命宫有没有主星，都叫做明珠出海格。"
+    },
+    {
+      "id": "TJ-P15-1",
+      "source": "tianji-ziwei",
+      "episode": "P15",
+      "block": 1,
+      "time_start": "00:01:03",
+      "time_end": "",
+      "category": "口述",
+      "text": "日丽中天格：紫微在酉时太阳一定在午宫，午为中午11–1点太阳最当头最热最高之时，光管此宫即称日丽中天格。"
+    },
+    {
+      "id": "TJ-P17-1",
+      "source": "tianji-ziwei",
+      "episode": "P17",
+      "block": 15,
+      "time_start": "00:45:07",
+      "time_end": "",
+      "category": "口述",
+      "text": "化权在财帛宫：财帛宫不管是化权化科化禄，一般来说都会在私人企业上班；若命里只有权没有禄，则在私人企业上班掌权做主管。"
+    },
+    {
+      "id": "TJ-P19-1",
+      "source": "tianji-ziwei",
+      "episode": "P19",
+      "block": 1,
+      "time_start": "00:01:11",
+      "time_end": "",
+      "category": "口述",
+      "text": "英星入庙（男女异断）：破军在午宫或子宫为英星入庙，男命最好，主发武官（军人、警察、法官、外交官）；女命拿到主比较孤单、个性非常孤僻。"
+    },
+    {
+      "id": "TJ-P21-1",
+      "source": "tianji-ziwei",
+      "episode": "P21",
+      "block": 4,
+      "time_start": "00:12:38",
+      "time_end": "",
+      "category": "口述",
+      "text": "巨门太阳会命（巨日格）：巨门太阳会命称为巨日格，男女命断法不同。"
+    },
+    {
+      "id": "TJ-P23-1",
+      "source": "tianji-ziwei",
+      "episode": "P23",
+      "block": 5,
+      "time_start": "00:14:01",
+      "time_end": "",
+      "category": "口述",
+      "text": "科权禄忌：批命盘时第一步就要先把科权禄忌四化圈出来，锁定全盘核心吉凶落点。"
+    },
+    {
+      "id": "TJ-P25-1",
+      "source": "tianji-ziwei",
+      "episode": "P25",
+      "block": 4,
+      "time_start": "00:10:22",
+      "time_end": "",
+      "category": "口述",
+      "text": "科权禄三会：化科、化权、化禄三吉化会照命宫三方四正（如化科在财帛、化权在迁移、化禄在官禄身宫），属极佳大格。"
+    },
+    {
+      "id": "TJ-P27-1",
+      "source": "tianji-ziwei",
+      "episode": "P27",
+      "block": 6,
+      "time_start": "00:18:31",
+      "time_end": "",
+      "category": "口述",
+      "text": "天文地理一起参照：八字排出来后，必须把所住阳宅东南西北九宫图画出来，卧室、厨房、厕所与成员位置对照命盘，天文地理配在一起看，方能趋吉避凶。"
+    },
+    {
+      "id": "TJ-P27-2",
+      "source": "tianji-ziwei",
+      "episode": "P27",
+      "block": 25,
+      "time_start": "31:12",
+      "time_end": "32:27",
+      "category": "口述",
+      "text": "孤鸾住西北加凶：阳宅方位名位失当（如未婚女或孤鸾格住西北乾位）会加剧婚姻孤克，须依九宫八卦调整居住方位。"
+    },
+    {
+      "id": "TJ-P29-1",
+      "source": "tianji-ziwei",
+      "episode": "P29",
+      "block": 10,
+      "time_start": "00:34:14",
+      "time_end": "",
+      "category": "口述",
+      "text": "手相入后天八卦：看手相要把手掌放进文王后天八卦里面，因为后天卦为用。"
+    },
+    {
+      "id": "TJ-P37-1",
+      "source": "tianji-ziwei",
+      "episode": "P37",
+      "block": 5,
+      "time_start": "00:36:12",
+      "time_end": "",
+      "category": "口述",
+      "text": "斗君看月令：斗君起子在子宫起，一个宫管一年，一年十二个月刚好对应十二宫，斗君用来看流月。"
+    },
+    {
+      "id": "TJ-P48-1",
+      "source": "tianji-ziwei",
+      "episode": "P48",
+      "block": 16,
+      "time_start": "00:38:39",
+      "time_end": "",
+      "category": "口述",
+      "text": "贪狼在子坐庙化禄：贪狼在子宫坐命入庙又刚好化禄，主沾酒色财气赌；贪狼在午宫为武官星，不可随便批桃花。"
+    },
+    {
+      "id": "TJ-HEMING-1",
+      "source": "tianji-ziwei",
+      "episode": "合盘心法",
+      "block": 0,
+      "time_start": "",
+      "time_end": "",
+      "category": "原话",
+      "text": "看婚姻，光看夫妻宫，大错特错，一定要同时看福德宫。有人夫妻宫很好，福德宫很烂，散！夫妻要散。"
+    },
+    {
+      "id": "TJ-HEMING-2",
+      "source": "tianji-ziwei",
+      "episode": "合盘心法",
+      "block": 0,
+      "time_start": "",
+      "time_end": "",
+      "category": "原话",
+      "text": "太阳化忌，上不见父，下不见子，中不见夫——女命那十年丈夫必有重大灾祸。"
+    },
+    {
+      "id": "TJ-HEMING-3",
+      "source": "tianji-ziwei",
+      "episode": "合盘心法",
+      "block": 0,
+      "time_start": "",
+      "time_end": "",
+      "category": "原话",
+      "text": "男人的命，最怕太阴化忌，婆媳不和，太太跟妈妈一定不和。"
+    },
+    {
+      "id": "TJ-HEMING-4",
+      "source": "tianji-ziwei",
+      "episode": "合盘心法",
+      "block": 0,
+      "time_start": "",
+      "time_end": "",
+      "category": "原话",
+      "text": "廉贞贪狼／廉贞破军在夫妻宫，不管男命女命，非生离即死别；廉贞七杀——半路埋尸；廉贞破军——水中做冢；廉贞贪狼——横夭夭折。"
+    },
+    {
+      "id": "TJ-HEMING-5",
+      "source": "tianji-ziwei",
+      "episode": "合盘心法",
+      "block": 0,
+      "time_start": "",
+      "time_end": "",
+      "category": "原话",
+      "text": "巨门在朋友宫（仆役／交友宫），代表跟朋友合伙会朋友变仇人。"
+    }
+  ]
+}

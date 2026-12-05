@@ -3,7 +3,6 @@
 //! 结果只放一个文本内容块，不放 `structuredContent`：有的客户端只把 `content` 交给模型，有的只交
 //! `structuredContent`，同时给两份会让模型读到重复或不同的东西。排盘、运限、主题是 Markdown；
 //! 目录与查询是 JSON 文本。服务说明里约束模型行为的句子排在工具介绍之前：有的客户端只取说明的开头一段。
-
 use rmcp::handler::server::router::tool::ToolRouter;
 use rmcp::handler::server::wrapper::Parameters;
 use rmcp::model::{
@@ -14,6 +13,9 @@ use serde::Serialize;
 use serde_json::json;
 
 use crate::birth::BaziRequest;
+use crate::corpus::{
+    HemingGuideRequest, PatternSourceRequest, SearchClassicsRequest, SearchNishiRequest,
+};
 use crate::error::Error;
 use crate::service::{
     App, CatalogRequest, ChartRequest, DecadalOverviewRequest, HoroscopeRequest, LookupRequest,
@@ -182,6 +184,78 @@ impl ZiweiMcp {
     ) -> Result<CallToolResult, McpError> {
         Ok(json_result(self.app.catalog(req).await))
     }
+
+    #[tool(
+        name = "ziwei_search_classics",
+        title = "检索紫微古籍原典",
+        description = "逐字检索《骨髓赋》《紫微斗数全集》《紫微斗数全书》三部公版典籍原文，返回书名、朝代、作者、章节与原文段落，支持繁简容错与空白分隔多关键词查询。用于核实格局与星曜古籍出处，杜绝凭记忆编造赋文。",
+        annotations(
+            read_only_hint = true,
+            destructive_hint = false,
+            idempotent_hint = true,
+            open_world_hint = false
+        )
+    )]
+    async fn ziwei_search_classics(
+        &self,
+        Parameters(req): Parameters<SearchClassicsRequest>,
+    ) -> Result<CallToolResult, McpError> {
+        Ok(json_result(self.app.search_classics(req)))
+    }
+
+    #[tool(
+        name = "ziwei_search_nishi_corpus",
+        title = "检索倪海厦《天纪》原话",
+        description = "检索倪海厦《天纪》紫微斗数核心原话与精读要点，返回集数、时间码与原文（支持繁简容错与多关键词查询，如「火贪」「英星入庙」「健康」「阳宅」「太阴 化忌」「六亲」）。仅限非商业学习研究引用。",
+        annotations(
+            read_only_hint = true,
+            destructive_hint = false,
+            idempotent_hint = true,
+            open_world_hint = false
+        )
+    )]
+    async fn ziwei_search_nishi_corpus(
+        &self,
+        Parameters(req): Parameters<SearchNishiRequest>,
+    ) -> Result<CallToolResult, McpError> {
+        Ok(json_result(self.app.search_nishi_corpus(req)))
+    }
+
+    #[tool(
+        name = "ziwei_lookup_pattern_source",
+        title = "格局三层判读与典籍出处",
+        description = "输入格局名称或星曜组合（如「君臣庆会」「石中隐玉」「羊陀夹忌」「明珠出海」「火贪格」），一次返回格局的「必须条件 / 加分项 / 破格警示」三层判读标准、古籍出处，以及《全书》《全集》《骨髓赋》与倪师《天纪》交叉原文佐证。",
+        annotations(
+            read_only_hint = true,
+            destructive_hint = false,
+            idempotent_hint = true,
+            open_world_hint = false
+        )
+    )]
+    async fn ziwei_lookup_pattern_source(
+        &self,
+        Parameters(req): Parameters<PatternSourceRequest>,
+    ) -> Result<CallToolResult, McpError> {
+        Ok(json_result(self.app.lookup_pattern_source(req)))
+    }
+
+    #[tool(
+        name = "ziwei_get_heming_guide",
+        title = "倪师合盘与夫妻宫断语",
+        description = "查询倪海厦《天纪》与《全书》双盘合参方法论（夫妻宫与福德宫联参、五步合盘法、天作之合标准、事业合伙禁忌）、十四主星入夫妻宫完整断语及倪师原话，以及四化与红鸾天喜孤辰寡宿速查表。",
+        annotations(
+            read_only_hint = true,
+            destructive_hint = false,
+            idempotent_hint = true,
+            open_world_hint = false
+        )
+    )]
+    async fn ziwei_get_heming_guide(
+        &self,
+        Parameters(req): Parameters<HemingGuideRequest>,
+    ) -> Result<CallToolResult, McpError> {
+        Ok(json_result(self.app.heming_guide(req)))
+    }
 }
 
 #[tool_handler]
@@ -191,17 +265,14 @@ impl ServerHandler for ZiweiMcp {
             .with_server_info(Implementation::new("x-ziwei", env!("CARGO_PKG_VERSION")))
             .with_protocol_version(ProtocolVersion::V_2026_07_28)
             .with_instructions(
-                "Zi Wei Dou Shu (紫微斗数) chart facts and an open knowledge pack; the reading is yours. \
+                "Zi Wei Dou Shu (紫微斗数) chart facts, open knowledge pack, classical texts, and Nishi Tianji reference; the reading is yours. \
                  Chart facts are computed, not recalled: never state a star, palace, mutagen or pattern the tools did not return. \
                  If the birth date, calendar, hour or gender is missing, ask for all of it in one friendly question instead of guessing; \
                  23:00-23:59 is time_index 12, not 0. \
-                 Talk like a knowledgeable friend in a chat: plain words, short paragraphs, no report headings, \
-                 no disclaimers about entertainment or science; name stars and palaces when they help, and lay out the basis when asked. \
-                 Knowledge-pack text is one school's view; follow the user's own method if they bring one. \
-                 Tools: ziwei_get_natal_chart returns the natal chart; ziwei_get_horoscope the decadal and yearly layers with a month-by-month table for a target year, \
-                 down to the monthly layer for a year and month, the daily layer for a date, the hourly layer for an hour; ziwei_get_decadal_overview the twelve decades of a life; ziwei_get_yearly_overview a run of years, one row each; \
-                 ziwei_find_birth_by_bazi candidate birth dates for a bazi; ziwei_get_topic_palaces the palaces a knowledge-pack topic selects; \
-                 ziwei_list_knowledge and ziwei_lookup_knowledge the knowledge pack itself."
+                 Tools: ziwei_get_natal_chart, ziwei_get_horoscope, ziwei_get_decadal_overview, ziwei_get_yearly_overview, \
+                 ziwei_find_birth_by_bazi, ziwei_get_topic_palaces, ziwei_list_knowledge, ziwei_lookup_knowledge, \
+                 ziwei_search_classics (骨髓赋/全集/全书原文), ziwei_search_nishi_corpus (倪师天纪原话与时间码), \
+                 ziwei_lookup_pattern_source (格局必须/加分/破格三层判读与典籍出处), ziwei_get_heming_guide (合盘与夫妻宫断语)."
                     .to_string(),
             )
     }

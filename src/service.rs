@@ -1,7 +1,5 @@
 //! 各工具的共用编排：适配器只做协议翻译，排盘、文本与知识查询都走这里。
-
 use std::sync::Arc;
-
 use serde::{Deserialize, Serialize};
 use x_iztro::KnowledgePack;
 
@@ -9,6 +7,11 @@ use crate::birth::{BaziRequest, BirthRequest, TargetRequest};
 use crate::chart::{
     Depth, Detail, Projection, births_by_bazi, cast, cast_horoscope, decadal_overview_text,
     horoscope_text, natal_text, topic_text, yearly_overview_text,
+};
+use crate::corpus::{
+    HemingGuideRequest, HemingGuideResponse, PatternSourceRequest, PatternSourceResponse,
+    SearchClassicsRequest, SearchClassicsResponse, SearchNishiRequest, SearchNishiResponse,
+    get_heming_guide, lookup_pattern_source, search_classics, search_nishi_corpus,
 };
 use crate::error::{Error, ErrorCode};
 use crate::knowledge::{Catalog, Entries, Kind, PackInfo, catalog, lookup};
@@ -324,6 +327,33 @@ impl App {
             .await?;
         tracing::info!(tool = "ziwei_list_knowledge", kind = ?req.kind, pack_id = %pack.id, "catalog");
         Ok(catalog(pack.as_ref(), req.kind))
+    }
+
+    /// 检索古籍原典（《骨髓赋》《紫微斗数全集》《紫微斗数全书》）。
+    pub fn search_classics(&self, req: SearchClassicsRequest) -> Result<SearchClassicsResponse, Error> {
+        tracing::info!(tool = "ziwei_search_classics", query = %req.query, "classics");
+        search_classics(&req)
+    }
+
+    /// 检索倪海厦《天纪》原话与精读笔记。
+    pub fn search_nishi_corpus(&self, req: SearchNishiRequest) -> Result<SearchNishiResponse, Error> {
+        tracing::info!(tool = "ziwei_search_nishi_corpus", query = %req.query, "nishi");
+        search_nishi_corpus(&req)
+    }
+
+    /// 综合查询格局三层判读（必须/加分/破格）与古籍、《天纪》出处。
+    pub fn lookup_pattern_source(
+        &self,
+        req: PatternSourceRequest,
+    ) -> Result<PatternSourceResponse, Error> {
+        tracing::info!(tool = "ziwei_lookup_pattern_source", query = %req.query, "pattern_source");
+        lookup_pattern_source(&req)
+    }
+
+    /// 查询倪师双盘合参方法论与十四主星夫妻宫断语。
+    pub fn heming_guide(&self, req: HemingGuideRequest) -> Result<HemingGuideResponse, Error> {
+        tracing::info!(tool = "ziwei_get_heming_guide", star = ?req.star, "heming");
+        get_heming_guide(&req)
     }
 
     /// 只在要附释义时加载包；只要事实却指定了包属于入参矛盾。
