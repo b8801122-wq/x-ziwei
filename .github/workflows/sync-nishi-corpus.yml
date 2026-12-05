@@ -1,0 +1,210 @@
+name: Sync Nishi Corpus
+
+on:
+  workflow_dispatch:
+    inputs:
+      source_repo:
+        description: "來源倉庫（預設為你的 fork，若找不到會自動切換上游倉庫）"
+        required: false
+        default: "https://github.com/b8801122-wq/ziwei-doushu.git"
+
+permissions:
+  contents: write
+
+jobs:
+  sync-corpus:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout x-ziwei
+        uses: actions/checkout@v4
+
+      - name: Clone ziwei-doushu source repository
+        env:
+          PRIMARY_REPO: ${{ github.event.inputs.source_repo || 'https://github.com/b8801122-wq/ziwei-doushu.git' }}
+        run: |
+          if ! git clone --depth 1 "$PRIMARY_REPO" /tmp/ziwei-doushu; then
+            echo "Fallback to upstream Renhuai123/ziwei-doushu..."
+            git clone --depth 1 "https://github.com/Renhuai123/ziwei-doushu.git" /tmp/ziwei-doushu
+          fi
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: Clean, deduplicate, and merge Nishi Tianji corpus
+        run: |
+          node << 'EOF'
+          const fs = require("node:fs");
+          const path = require("node:path");
+
+          const srcRepo = "/tmp/ziwei-doushu";
+          const targetPath = path.resolve("data/nishi_corpus.json");
+          fs.mkdirSync(path.dirname(targetPath), { recursive: true });
+
+          // 1. 第一層（置頂）：保留現有手動精選的核心心法條目（如 TJ-02A-1、TJ-P03-2、TJ-HEMING-*）
+          const tier1Core = [];
+          if (fs.existsSync(targetPath)) {
+            try {
+              const existing = JSON.parse(fs.readFileSync(targetPath, "utf8"));
+              for (const item of existing.entries || []) {
+                if (typeof item.id === "string" && item.id.startsWith("TJ-") && !item.id.startsWith("TJ-MD-")) {
+                  tier1Core.push({
+                    id: String(item.id),
+                    source: String(item.source || "tianji-ziwei"),
+                    episode: String(item.episode || ""),
+                    block: Number.isInteger(item.block) && item.block >= 0 ? item.block : 0,
+                    time_start: String(item.time_start || ""),
+                    time_end: String(item.time_end || ""),
+                    category: String(item.category || "口述"),
+                    text: String(item.text || "").trim(),
+                  });
+                }
+              }
+            } catch (err) {
+              console.warn("讀取既有 nishi_corpus.json 失敗，將重新建立:", err.message);
+            }
+          }
+
+          // 2. 第二層：抽取 docs/tianji-ziwei/*.md（1,848 條倪師原話與時間碼）
+          const tier2Quotes = [];
+          const seenQuotes = new Set();
+          const tianjiDir = path.join(srcRepo, "docs/tianji-ziwei");
+          if (fs.existsSync(tianjiDir)) {
+            const mdFiles = fs
+              .readdirSync(tianjiDir)
+              .filter((f) => f.endsWith(".md") && !/^(README|LICENSE)/i.test(f))
+              .sort();
+
+            for (const file of mdFiles) {
+              const lecture = file.replace(/\.md$/i, "");
+              const lines = fs.readFileSync(path.join(tianjiDir, file), "utf8").split(/\r?\n/);
+              let idx = 0;
+              for (const line of lines) {
+                const trimmed = line.trim();
+                if (!trimmed || trimmed.startsWith("#") || trimmed.startsWith("|---")) continue;
+                const timeMatch = trimmed.match(/(\d{1,2}:\d{2}(?::\d{2})?)/);
+                if (!timeMatch && trimmed.length < 15) continue;
+
+                const cleanText = trimmed
+                  .replace(/^[-*>]\s*/, "")
+                  .replace(/\[([^\]]+)\]\((https?:\/\/[^)]+)\)/g, "$1 ($2)")
+                  .trim();
+                if (cleanText.length < 10) continue;
+
+                const dedupKey = `${lecture}|${cleanText}`;
+                if (seenQuotes.has(dedupKey)) continue;
+                seenQuotes.add(dedupKey);
+
+                idx++;
+                tier2Quotes.push({
+                  id: `TJ-MD-${lecture}-${idx}`,
+                  source: "tianji-ziwei-quotes",
+                  episode: String(lecture),
+                  block: 0,
+                  time_start: timeMatch ? String(timeMatch[1]) : "",
+                  time_end: "",
+                  category: "原话",
+                  text: cleanText,
+                });
+              }
+            }
+          }
+
+          // 3. 第三層：抽取 17 集逐幀精讀「确定」檔（P01.json ~ P48.json）
+          const tier3Verified = [];
+          const seenNotes = new Set();
+          const finalDataDir = path.join(srcRepo, "research/nishi-video-reading-final/数据");
+          if (fs.existsSync(finalDataDir)) {
+            const pFiles = fs
+              .readdirSync(finalDataDir)
+              .filter((f) => /^P\d+\.json$/i.test(f))
+              .sort((a, b) => {
+                const na = parseInt(a.replace(/\D/g, ""), 10);
+                const nb = parseInt(b.replace(/\D/g, ""), 10);
+                return na - nb;
+              });
+
+            for (const file of pFiles) {
+              const doc = JSON.parse(fs.readFileSync(path.join(finalDataDir, file), "utf8"));
+              const episode = String(doc["集"] || file.replace(/\.json$/i, ""));
+              for (const block of doc["块"] || []) {
+                const rawBlockNo = Number(block["块"]);
+                const blockNo = Number.isInteger(rawBlockNo) && rawBlockNo >= 0 ? rawBlockNo : 0;
+
+                for (const stmt of block["说法"] || []) {
+                  if (stmt["定档"] !== "确定") continue;
+                  const category = String(stmt["类别"] || "口述");
+                  if (category === "小图") continue; // 排除片頭字卡與後期紅字雜訊
+
+                  const text = String(stmt["最终写法"] || "").trim();
+                  if (text.length < 6) continue;
+
+                  // 同集同區塊內相同文字去重
+                  const dedupKey = `${episode}|${blockNo}|${text}`;
+                  if (seenNotes.has(dedupKey)) continue;
+                  seenNotes.add(dedupKey);
+
+                  const stmtNo = stmt["说法编号"] ?? tier3Verified.length + 1;
+                  tier3Verified.push({
+                    id: `${episode}-B${blockNo}-${stmtNo}`,
+                    source: "nishi-video-reading-final",
+                    episode,
+                    block: blockNo,
+                    time_start: String(stmt["起始时间"] || block["起始时间"] || ""),
+                    time_end: String(stmt["结束时间"] || block["结束时间"] || ""),
+                    category,
+                    text,
+                  });
+                }
+              }
+            }
+          }
+
+          const allEntries = [...tier1Core, ...tier2Quotes, ...tier3Verified];
+          if (allEntries.length === 0) {
+            throw new Error("未抽取到任何有效語料，中止寫入以保護現有資料。");
+          }
+
+          // 嚴格驗證所有欄位皆符合 Rust NishiEntry 結構（禁止 null 或負數）
+          for (const e of allEntries) {
+            if (
+              typeof e.id !== "string" ||
+              typeof e.source !== "string" ||
+              typeof e.episode !== "string" ||
+              !Number.isInteger(e.block) ||
+              e.block < 0 ||
+              typeof e.time_start !== "string" ||
+              typeof e.time_end !== "string" ||
+              typeof e.category !== "string" ||
+              typeof e.text !== "string"
+            ) {
+              throw new Error(`欄位型別異常: ${JSON.stringify(e)}`);
+            }
+          }
+
+          // 輸出精簡 JSON 以節省磁碟與 Render 記憶體載入時間
+          const output = {
+            version: "2.0",
+            count: allEntries.length,
+            entries: allEntries,
+          };
+          fs.writeFileSync(targetPath, JSON.stringify(output), "utf8");
+
+          const sizeMB = (fs.statSync(targetPath).size / 1024 / 1024).toFixed(2);
+          console.log(
+            `合併完成：置頂核心 ${tier1Core.length} 條 + 原話 ${tier2Quotes.length} 條 + 17集精讀確定檔 ${tier3Verified.length} 條 = 總計 ${allEntries.length} 條 (${sizeMB} MB)`
+          );
+          EOF
+
+      - name: Commit and push updated nishi_corpus.json
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add data/nishi_corpus.json
+          if git diff --cached --quiet; then
+            echo "data/nishi_corpus.json 無變動，略過提交。"
+          else
+            git commit -m "chore(data): sync Nishi Tianji 17-episode verified corpus"
+            git push
+          fi
