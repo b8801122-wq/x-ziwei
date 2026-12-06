@@ -1,4 +1,4 @@
-//! 古籍原典、格局出處、合盤知識、倪海廈《天紀》、王亭之中州派、朱雲山《南北派斷訣》與深谷老人《紫微星訣》語料檢索模組（純記憶體唯讀索引）。
+//! 古籍原典、格局出處、合盤知識、倪海廈《天紀》、王亭之中州派、朱雲山《南北派斷訣》、深谷老人《紫微星訣》與《深谷秘訣》（重點版）語料檢索模組（純記憶體唯讀索引）。
 
 use std::collections::HashMap;
 use std::fs;
@@ -147,6 +147,28 @@ pub struct ShengguEntry {
 }
 
 #[derive(Debug, Clone, Default, Deserialize)]
+struct ShengguKeyFile {
+    #[serde(default)]
+    entries: Vec<ShengguKeyEntry>,
+}
+
+/// 單筆深谷老人《深谷秘訣》（重點版）條目。
+#[derive(Debug, Clone, Serialize, Deserialize, JsonSchema)]
+pub struct ShengguKeyEntry {
+    /// 條目編號。
+    pub id: String,
+    /// 流派與書名標記。
+    #[serde(default)]
+    pub school: String,
+    /// 分類（如 `諸星吉凶`、`概論`、`命宮`、`夫妻宮`、`紫微星`、`六吉星` 等）。
+    pub section: String,
+    /// 條目序號。
+    pub seq: u32,
+    /// 重點版條文內容。
+    pub text: String,
+}
+
+#[derive(Debug, Clone, Default, Deserialize)]
 struct PatternsCatalogFile {
     #[serde(default)]
     patterns: Vec<PatternCatalogEntry>,
@@ -225,7 +247,7 @@ pub struct SearchClassicsResponse {
 #[derive(Debug, Clone, Serialize, Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
 pub struct SearchNishiRequest {
-    /// 查詢關鍵字（支援空白分隔多關鍵字 AND 檢索，例如「火貪」「英星入廟」「太陰 化忌」「健康」）。
+    /// 查詢關鍵字（支援空白分隔多關鍵字 AND 檢索，例如「火貪」「英星入庙」「太阴 化忌」「健康」）。
     pub query: String,
     /// 選填：限定集數（例如 `P09`、`P19`、`2上`）。
     #[serde(default)]
@@ -332,6 +354,33 @@ pub struct SearchShengguResponse {
     pub hits: Vec<ShengguEntry>,
 }
 
+/// `ziwei_search_shenggu_key` 入參。
+#[derive(Debug, Clone, Serialize, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+pub struct SearchShengguKeyRequest {
+    /// 查詢關鍵字（支援空白分隔多關鍵字 AND 檢索，例如「夫妻宮」「天同」「石中隱玉」「羊刃」）。
+    pub query: String,
+    /// 選填：限定分類（如 `諸星吉凶`、`概論`、`命宮`、`夫妻宮`、`紫微星`、`六吉星`）。
+    #[serde(default)]
+    pub section: Option<String>,
+    /// 最多回傳筆數（預設 8，上限 25）。
+    #[serde(default)]
+    pub limit: Option<usize>,
+}
+
+/// `ziwei_search_shenggu_key` 回傳結果。
+#[derive(Debug, Clone, Serialize, Deserialize, JsonSchema)]
+pub struct SearchShengguKeyResponse {
+    /// 原始查詢字串。
+    pub query: String,
+    /// 書名與重點版標記。
+    pub school: String,
+    /// 符合條件的總筆數。
+    pub total_matched: usize,
+    /// 回傳的《深谷秘訣》（重點版）條目清單。
+    pub hits: Vec<ShengguKeyEntry>,
+}
+
 /// `ziwei_lookup_pattern_source` 入參。
 #[derive(Debug, Clone, Serialize, Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
@@ -378,7 +427,7 @@ pub struct HemingGuideResponse {
     pub sihua_in_fuqi: HashMap<String, String>,
     /// 婚姻輔助星曜斷語。
     pub marriage_stars: HashMap<String, String>,
-    /// 合盤評分標準。
+    /// 合盤評分等級標準。
     pub score_criteria: HashMap<String, String>,
     /// 倪師合盤核心方法論。
     pub methodology: String,
@@ -389,6 +438,7 @@ static NISHI_CACHE: OnceLock<Vec<NishiEntry>> = OnceLock::new();
 static ZHONGZHOU_CACHE: OnceLock<Vec<ZhongzhouEntry>> = OnceLock::new();
 static ZHU_YUNSHAN_CACHE: OnceLock<Vec<ZhuYunshanEntry>> = OnceLock::new();
 static SHENGGU_CACHE: OnceLock<Vec<ShengguEntry>> = OnceLock::new();
+static SHENGGU_KEY_CACHE: OnceLock<Vec<ShengguKeyEntry>> = OnceLock::new();
 static PATTERNS_CACHE: OnceLock<PatternsCatalogFile> = OnceLock::new();
 
 fn data_dir() -> PathBuf {
@@ -476,6 +526,22 @@ fn load_shenggu() -> &'static [ShengguEntry] {
             Some(file) => file.entries,
             None => {
                 tracing::warn!(?path, "shenggu_corpus.json not found or invalid");
+                Vec::new()
+            }
+        }
+    })
+}
+
+fn load_shenggu_key() -> &'static [ShengguKeyEntry] {
+    SHENGGU_KEY_CACHE.get_or_init(|| {
+        let path = data_dir().join("shenggu_key_corpus.json");
+        match fs::read_to_string(&path)
+            .ok()
+            .and_then(|s| serde_json::from_str::<ShengguKeyFile>(&s).ok())
+        {
+            Some(file) => file.entries,
+            None => {
+                tracing::warn!(?path, "shenggu_key_corpus.json not found or invalid");
                 Vec::new()
             }
         }
@@ -720,6 +786,42 @@ pub fn search_shenggu_corpus(
     Ok(SearchShengguResponse {
         query: req.query.clone(),
         school: "深谷老人《紫微星訣》（清抄本）".to_string(),
+        total_matched,
+        hits: matched,
+    })
+}
+
+/// 檢索深谷老人《深谷秘訣》（重點版）條目。
+pub fn search_shenggu_key_corpus(
+    req: &SearchShengguKeyRequest,
+) -> Result<SearchShengguKeyResponse, Error> {
+    let terms = split_terms(&req.query);
+    if terms.is_empty() {
+        return Err(Error::invalid_argument("query cannot be empty"));
+    }
+    let limit = req.limit.unwrap_or(DEFAULT_LIMIT).clamp(1, MAX_LIMIT);
+    let sec_filter = req.section.as_deref().map(normalize_zh);
+
+    let mut matched: Vec<ShengguKeyEntry> = load_shenggu_key()
+        .iter()
+        .filter(|e| {
+            if let Some(ref sec) = sec_filter {
+                if !normalize_zh(&e.section).contains(sec) {
+                    return false;
+                }
+            }
+            let combined = format!("{} {}", e.section, e.text);
+            matches_all(&combined, &terms)
+        })
+        .cloned()
+        .collect();
+
+    let total_matched = matched.len();
+    matched.truncate(limit);
+
+    Ok(SearchShengguKeyResponse {
+        query: req.query.clone(),
+        school: "深谷老人《深谷秘訣》（重點版）".to_string(),
         total_matched,
         hits: matched,
     })

@@ -11,9 +11,10 @@ use crate::chart::{
 use crate::corpus::{
     HemingGuideRequest, HemingGuideResponse, PatternSourceRequest, PatternSourceResponse,
     SearchClassicsRequest, SearchClassicsResponse, SearchNishiRequest, SearchNishiResponse,
-    SearchShengguRequest, SearchShengguResponse, SearchZhongzhouRequest,
-    SearchZhongzhouResponse, SearchZhuYunshanRequest, SearchZhuYunshanResponse, get_heming_guide,
-    lookup_pattern_source, search_classics, search_nishi_corpus, search_shenggu_corpus,
+    SearchShengguKeyRequest, SearchShengguKeyResponse, SearchShengguRequest,
+    SearchShengguResponse, SearchZhongzhouRequest, SearchZhongzhouResponse,
+    SearchZhuYunshanRequest, SearchZhuYunshanResponse, get_heming_guide, lookup_pattern_source,
+    search_classics, search_nishi_corpus, search_shenggu_corpus, search_shenggu_key_corpus,
     search_zhongzhou_corpus, search_zhu_yunshan_corpus,
 };
 use crate::error::{Error, ErrorCode};
@@ -369,6 +370,15 @@ impl App {
     ) -> Result<SearchShengguResponse, Error> {
         tracing::info!(tool = "ziwei_search_shenggu", query = %req.query, "shenggu");
         search_shenggu_corpus(&req)
+    }
+
+    /// 檢索深谷老人《深谷秘訣》（重點版）條目。
+    pub fn search_shenggu_key_corpus(
+        &self,
+        req: SearchShengguKeyRequest,
+    ) -> Result<SearchShengguKeyResponse, Error> {
+        tracing::info!(tool = "ziwei_search_shenggu_key", query = %req.query, "shenggu_key");
+        search_shenggu_key_corpus(&req)
     }
 
     /// 综合查询格局三層判讀（必須/加分/破格）與古籍、《天紀》出处。
