@@ -11,8 +11,9 @@ use crate::chart::{
 use crate::corpus::{
     HemingGuideRequest, HemingGuideResponse, PatternSourceRequest, PatternSourceResponse,
     SearchClassicsRequest, SearchClassicsResponse, SearchNishiRequest, SearchNishiResponse,
-    SearchZhongzhouRequest, SearchZhongzhouResponse, get_heming_guide, lookup_pattern_source,
-    search_classics, search_nishi_corpus, search_zhongzhou_corpus,
+    SearchZhongzhouRequest, SearchZhongzhouResponse, SearchZhuYunshanRequest,
+    SearchZhuYunshanResponse, get_heming_guide, lookup_pattern_source, search_classics,
+    search_nishi_corpus, search_zhongzhou_corpus, search_zhu_yunshan_corpus,
 };
 use crate::error::{Error, ErrorCode};
 use crate::knowledge::{Catalog, Entries, Kind, PackInfo, catalog, lookup};
@@ -349,6 +350,15 @@ impl App {
     ) -> Result<SearchZhongzhouResponse, Error> {
         tracing::info!(tool = "ziwei_search_zhongzhou", query = %req.query, "zhongzhou");
         search_zhongzhou_corpus(&req)
+    }
+
+    /// 檢索朱雲山《紫微斗數南北派斷訣》條目。
+    pub fn search_zhu_yunshan_corpus(
+        &self,
+        req: SearchZhuYunshanRequest,
+    ) -> Result<SearchZhuYunshanResponse, Error> {
+        tracing::info!(tool = "ziwei_search_zhu_yunshan", query = %req.query, "zhu_yunshan");
+        search_zhu_yunshan_corpus(&req)
     }
 
     /// 综合查询格局三層判讀（必須/加分/破格）與古籍、《天紀》出处。

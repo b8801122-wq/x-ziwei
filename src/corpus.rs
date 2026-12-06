@@ -1,4 +1,4 @@
-//! 古籍原典、格局出處、合盤知識、倪海廈《天紀》與王亭之中州派語料檢索模組（純記憶體唯讀索引）。
+//! 古籍原典、格局出處、合盤知識、倪海廈《天紀》、王亭之中州派與朱雲山《南北派斷訣》語料檢索模組（純記憶體唯讀索引）。
 
 use std::collections::HashMap;
 use std::fs;
@@ -99,6 +99,28 @@ pub struct ZhongzhouEntry {
     /// 段落序號。
     pub seq: u32,
     /// 講義段落內容。
+    pub text: String,
+}
+
+#[derive(Debug, Clone, Default, Deserialize)]
+struct ZhuYunshanFile {
+    #[serde(default)]
+    entries: Vec<ZhuYunshanEntry>,
+}
+
+/// 單筆朱雲山《紫微斗數南北派斷訣》條目。
+#[derive(Debug, Clone, Serialize, Deserialize, JsonSchema)]
+pub struct ZhuYunshanEntry {
+    /// 條目編號。
+    pub id: String,
+    /// 流派與書名標記。
+    #[serde(default)]
+    pub school: String,
+    /// 斷訣分類（如 `南派星宮斷訣`、`北派四化與飛星斷訣`）。
+    pub section: String,
+    /// 條目序號。
+    pub seq: u32,
+    /// 斷訣原文內容。
     pub text: String,
 }
 
@@ -234,6 +256,33 @@ pub struct SearchZhongzhouResponse {
     pub hits: Vec<ZhongzhouEntry>,
 }
 
+/// `ziwei_search_zhu_yunshan` 入參。
+#[derive(Debug, Clone, Serialize, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+pub struct SearchZhuYunshanRequest {
+    /// 查詢關鍵字（支援空白分隔多關鍵字 AND 檢索，例如「祿隨忌走」「財帛 祿入」「自化忌」「文昌」）。
+    pub query: String,
+    /// 選填：限定分類（如 `南派星宮斷訣`、`北派四化與飛星斷訣`）。
+    #[serde(default)]
+    pub section: Option<String>,
+    /// 最多回傳筆數（預設 8，上限 25）。
+    #[serde(default)]
+    pub limit: Option<usize>,
+}
+
+/// `ziwei_search_zhu_yunshan` 回傳結果。
+#[derive(Debug, Clone, Serialize, Deserialize, JsonSchema)]
+pub struct SearchZhuYunshanResponse {
+    /// 原始查詢字串。
+    pub query: String,
+    /// 書名與流派標記。
+    pub school: String,
+    /// 符合條件的總筆數。
+    pub total_matched: usize,
+    /// 回傳的《南北派斷訣》條目清單。
+    pub hits: Vec<ZhuYunshanEntry>,
+}
+
 /// `ziwei_lookup_pattern_source` 入參。
 #[derive(Debug, Clone, Serialize, Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
@@ -289,6 +338,7 @@ pub struct HemingGuideResponse {
 static CLASSICS_CACHE: OnceLock<Vec<ClassicEntry>> = OnceLock::new();
 static NISHI_CACHE: OnceLock<Vec<NishiEntry>> = OnceLock::new();
 static ZHONGZHOU_CACHE: OnceLock<Vec<ZhongzhouEntry>> = OnceLock::new();
+static ZHU_YUNSHAN_CACHE: OnceLock<Vec<ZhuYunshanEntry>> = OnceLock::new();
 static PATTERNS_CACHE: OnceLock<PatternsCatalogFile> = OnceLock::new();
 
 fn data_dir() -> PathBuf {
@@ -344,6 +394,22 @@ fn load_zhongzhou() -> &'static [ZhongzhouEntry] {
             Some(file) => file.entries,
             None => {
                 tracing::warn!(?path, "zhongzhou_corpus.json not found or invalid");
+                Vec::new()
+            }
+        }
+    })
+}
+
+fn load_zhu_yunshan() -> &'static [ZhuYunshanEntry] {
+    ZHU_YUNSHAN_CACHE.get_or_init(|| {
+        let path = data_dir().join("zhu_yunshan_corpus.json");
+        match fs::read_to_string(&path)
+            .ok()
+            .and_then(|s| serde_json::from_str::<ZhuYunshanFile>(&s).ok())
+        {
+            Some(file) => file.entries,
+            None => {
+                tracing::warn!(?path, "zhu_yunshan_corpus.json not found or invalid");
                 Vec::new()
             }
         }
@@ -516,6 +582,42 @@ pub fn search_zhongzhou_corpus(req: &SearchZhongzhouRequest) -> Result<SearchZho
     Ok(SearchZhongzhouResponse {
         query: req.query.clone(),
         school: "中州派（王亭之）".to_string(),
+        total_matched,
+        hits: matched,
+    })
+}
+
+/// 檢索朱雲山《紫微斗數南北派斷訣》條目。
+pub fn search_zhu_yunshan_corpus(
+    req: &SearchZhuYunshanRequest,
+) -> Result<SearchZhuYunshanResponse, Error> {
+    let terms = split_terms(&req.query);
+    if terms.is_empty() {
+        return Err(Error::invalid_argument("query cannot be empty"));
+    }
+    let limit = req.limit.unwrap_or(DEFAULT_LIMIT).clamp(1, MAX_LIMIT);
+    let sec_filter = req.section.as_deref().map(normalize_zh);
+
+    let mut matched: Vec<ZhuYunshanEntry> = load_zhu_yunshan()
+        .iter()
+        .filter(|e| {
+            if let Some(ref sec) = sec_filter {
+                if !normalize_zh(&e.section).contains(sec) {
+                    return false;
+                }
+            }
+            let combined = format!("{} {}", e.section, e.text);
+            matches_all(&combined, &terms)
+        })
+        .cloned()
+        .collect();
+
+    let total_matched = matched.len();
+    matched.truncate(limit);
+
+    Ok(SearchZhuYunshanResponse {
+        query: req.query.clone(),
+        school: "朱雲山《紫微斗數南北派斷訣》".to_string(),
         total_matched,
         hits: matched,
     })
