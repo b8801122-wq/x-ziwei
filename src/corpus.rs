@@ -1,4 +1,4 @@
-//! 古籍原典、格局出處、合盤知識、倪海廈《天紀》、王亭之中州派與朱雲山《南北派斷訣》語料檢索模組（純記憶體唯讀索引）。
+//! 古籍原典、格局出處、合盤知識、倪海廈《天紀》、王亭之中州派、朱雲山《南北派斷訣》與深谷老人《紫微星訣》語料檢索模組（純記憶體唯讀索引）。
 
 use std::collections::HashMap;
 use std::fs;
@@ -121,6 +121,28 @@ pub struct ZhuYunshanEntry {
     /// 條目序號。
     pub seq: u32,
     /// 斷訣原文內容。
+    pub text: String,
+}
+
+#[derive(Debug, Clone, Default, Deserialize)]
+struct ShengguFile {
+    #[serde(default)]
+    entries: Vec<ShengguEntry>,
+}
+
+/// 單筆深谷老人《紫微星訣》（清抄本）條目。
+#[derive(Debug, Clone, Serialize, Deserialize, JsonSchema)]
+pub struct ShengguEntry {
+    /// 條目編號。
+    pub id: String,
+    /// 流派與書名標記。
+    #[serde(default)]
+    pub school: String,
+    /// 卷別分類（如 `卷一`、`卷二`、`卷三`）。
+    pub section: String,
+    /// 條目序號。
+    pub seq: u32,
+    /// 清抄本條文內容。
     pub text: String,
 }
 
@@ -283,11 +305,38 @@ pub struct SearchZhuYunshanResponse {
     pub hits: Vec<ZhuYunshanEntry>,
 }
 
+/// `ziwei_search_shenggu` 入參。
+#[derive(Debug, Clone, Serialize, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+pub struct SearchShengguRequest {
+    /// 查詢關鍵字（支援空白分隔多關鍵字 AND 檢索，例如「五行生克」「空亡」「財印」「紫府」）。
+    pub query: String,
+    /// 選填：限定卷別（如 `卷一`、`卷二`、`卷三`）。
+    #[serde(default)]
+    pub section: Option<String>,
+    /// 最多回傳筆數（預設 8，上限 25）。
+    #[serde(default)]
+    pub limit: Option<usize>,
+}
+
+/// `ziwei_search_shenggu` 回傳結果。
+#[derive(Debug, Clone, Serialize, Deserialize, JsonSchema)]
+pub struct SearchShengguResponse {
+    /// 原始查詢字串。
+    pub query: String,
+    /// 書名與底本標記。
+    pub school: String,
+    /// 符合條件的總筆數。
+    pub total_matched: usize,
+    /// 回傳的《紫微星訣》條目清單。
+    pub hits: Vec<ShengguEntry>,
+}
+
 /// `ziwei_lookup_pattern_source` 入參。
 #[derive(Debug, Clone, Serialize, Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
 pub struct PatternSourceRequest {
-    /// 格局名稱、星曜名稱或關鍵字（例如「君臣慶會」「石中隱玉」「羊陀夾忌」「明珠出海」「火貪格」）。
+    /// 格局名稱、星曜名稱或關鍵字（例如「君臣慶會」「石中隱玉」「羊陀夾忌」「明珠出海」「火贪格」）。
     pub query: String,
     /// 最多回傳筆數（預設 8，上限 25）。
     #[serde(default)]
@@ -339,6 +388,7 @@ static CLASSICS_CACHE: OnceLock<Vec<ClassicEntry>> = OnceLock::new();
 static NISHI_CACHE: OnceLock<Vec<NishiEntry>> = OnceLock::new();
 static ZHONGZHOU_CACHE: OnceLock<Vec<ZhongzhouEntry>> = OnceLock::new();
 static ZHU_YUNSHAN_CACHE: OnceLock<Vec<ZhuYunshanEntry>> = OnceLock::new();
+static SHENGGU_CACHE: OnceLock<Vec<ShengguEntry>> = OnceLock::new();
 static PATTERNS_CACHE: OnceLock<PatternsCatalogFile> = OnceLock::new();
 
 fn data_dir() -> PathBuf {
@@ -410,6 +460,22 @@ fn load_zhu_yunshan() -> &'static [ZhuYunshanEntry] {
             Some(file) => file.entries,
             None => {
                 tracing::warn!(?path, "zhu_yunshan_corpus.json not found or invalid");
+                Vec::new()
+            }
+        }
+    })
+}
+
+fn load_shenggu() -> &'static [ShengguEntry] {
+    SHENGGU_CACHE.get_or_init(|| {
+        let path = data_dir().join("shenggu_corpus.json");
+        match fs::read_to_string(&path)
+            .ok()
+            .and_then(|s| serde_json::from_str::<ShengguFile>(&s).ok())
+        {
+            Some(file) => file.entries,
+            None => {
+                tracing::warn!(?path, "shenggu_corpus.json not found or invalid");
                 Vec::new()
             }
         }
@@ -618,6 +684,42 @@ pub fn search_zhu_yunshan_corpus(
     Ok(SearchZhuYunshanResponse {
         query: req.query.clone(),
         school: "朱雲山《紫微斗數南北派斷訣》".to_string(),
+        total_matched,
+        hits: matched,
+    })
+}
+
+/// 檢索深谷老人《紫微星訣》（清抄本）條目。
+pub fn search_shenggu_corpus(
+    req: &SearchShengguRequest,
+) -> Result<SearchShengguResponse, Error> {
+    let terms = split_terms(&req.query);
+    if terms.is_empty() {
+        return Err(Error::invalid_argument("query cannot be empty"));
+    }
+    let limit = req.limit.unwrap_or(DEFAULT_LIMIT).clamp(1, MAX_LIMIT);
+    let sec_filter = req.section.as_deref().map(normalize_zh);
+
+    let mut matched: Vec<ShengguEntry> = load_shenggu()
+        .iter()
+        .filter(|e| {
+            if let Some(ref sec) = sec_filter {
+                if !normalize_zh(&e.section).contains(sec) {
+                    return false;
+                }
+            }
+            let combined = format!("{} {}", e.section, e.text);
+            matches_all(&combined, &terms)
+        })
+        .cloned()
+        .collect();
+
+    let total_matched = matched.len();
+    matched.truncate(limit);
+
+    Ok(SearchShengguResponse {
+        query: req.query.clone(),
+        school: "深谷老人《紫微星訣》（清抄本）".to_string(),
         total_matched,
         hits: matched,
     })

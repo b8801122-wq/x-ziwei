@@ -15,7 +15,7 @@ use serde_json::json;
 use crate::birth::BaziRequest;
 use crate::corpus::{
     HemingGuideRequest, PatternSourceRequest, SearchClassicsRequest, SearchNishiRequest,
-    SearchZhongzhouRequest, SearchZhuYunshanRequest,
+    SearchShengguRequest, SearchZhongzhouRequest, SearchZhuYunshanRequest,
 };
 use crate::error::Error;
 use crate::service::{
@@ -63,7 +63,7 @@ impl ZiweiMcp {
     #[tool(
         name = "ziwei_get_horoscope",
         title = "紫微斗数运限",
-        description = "紫微斗数运限。给定生辰与运限目标，返回 Markdown：各层的宫名对照、四化落宫、流耀与行运格局。目标按用户怎么问来给，问到哪一层就答到哪一层，不要比用户问得更细。问某一年（今年、明年、2027 年）：只给 target.year，返回大限、小限、流年和全年各流月一览（每月一行，带阳历起止日）。target.year 是农历年，用公历年份数字表示（2027 指 2027 年正月初一起的丁未年）；不要改填该年 1 月 1 日，春节前的日子仍属上一个农历年。问某个月：流月按农历月起，target.month 是农历月 1–12，比公历月晚三到七周，不要把公历月份直接填进去。用户说农历几月时给 target.year 加 target.month；说「这个月」「下个月」或公历几月时，给 target.date 为那个月里的一天（这个月就用今天），结果里的流月就是那天所在的农历月，回答时只讲到流月并说明是农历几月。只有问到具体某一天才按日作答，问到具体时辰才再给 target.clock 或 target.time_index。知道当前日期时「今年」「这个月」直接填，不必追问；用户没给的日期或时辰不要替他编。只给 year 时结果写到流年，标题只有农历年份与流年干支；给 year 加 month 时写到流月，再加流月干支；都不含具体某一天。knowledge=summary/full 时附流耀、格局与流月四化星的知识包释义。",
+        description = "紫微斗数运限。给定生辰与运限目标，返回 Markdown：各层的宫名对照、四化落宫、流耀与行运格局。目标按用户怎么问来给，问到哪一层就答到哪一层，不要比用户问得更细。问某一年（今年、明年、2027 年）：只给 target.year，返回大限、小限、流年和全年各流月一览（每月一行，带阳历起止日）。target.year 是农历年，用公历年份数字表示（2027 指 2027 年正月初一起的丁未年）；不要改填该年 1 月 1 日，春节前的日子仍属上一个农历年。问某个月：流月按农历月起，target.month 是农历月 1–12，比公历月晚三到七周，不要把公历月份直接填进去。用户说农历几月时给 target.year 加 target.month；说「这个月」「下个月」或公历几月时，给 target.date为那个月里的一天（这个月就用今天），结果里的流月就是那天所在的农历月，回答时只讲到流月并说明是农历几月。只有问到具体某一天才按日作答，问到具体时辰才再给 target.clock 或 target.time_index。知道当前日期时「今年」「这个月」直接填，不必追问；用户没给的日期或时辰不要替他编。只给 year 时结果写到流年，标题只有农历年份与流年干支；给 year 加 month 时写到流月，再加流月干支；都不含具体某一天。knowledge=summary/full 时附流耀、格局与流月四化星的知识包释义。",
         annotations(
             read_only_hint = true,
             destructive_hint = false,
@@ -259,6 +259,24 @@ impl ZiweiMcp {
     }
 
     #[tool(
+        name = "ziwei_search_shenggu",
+        title = "检索深谷老人《紫微星訣》",
+        description = "检索深谷老人《紫微星訣》（清抄本卷一至卷三）條目（涵蓋五行生克制化、空亡、大小行運、星垣妙用與星曜斷訣），支援繁簡容錯與多關鍵字查詢及卷別篩選。引用時請明確標註為深谷老人《紫微星訣》（清抄本）視角並交叉核對通行典籍。",
+        annotations(
+            read_only_hint = true,
+            destructive_hint = false,
+            idempotent_hint = true,
+            open_world_hint = false
+        )
+    )]
+    async fn ziwei_search_shenggu(
+        &self,
+        Parameters(req): Parameters<SearchShengguRequest>,
+    ) -> Result<CallToolResult, McpError> {
+        Ok(json_result(self.app.search_shenggu_corpus(req)))
+    }
+
+    #[tool(
         name = "ziwei_lookup_pattern_source",
         title = "格局三层判读与典籍出处",
         description = "输入格局名称或星曜组合（如「君臣庆会」「石中隐玉」「羊陀夹忌」「明珠出海」「火贪格」），一次返回格局的「必须条件 / 加分项 / 破格警示」三层判读标准、古籍出处，以及《全书》《全集》《骨髓赋》与倪师《天纪》交叉原文佐证。",
@@ -302,7 +320,7 @@ impl ServerHandler for ZiweiMcp {
             .with_server_info(Implementation::new("x-ziwei", env!("CARGO_PKG_VERSION")))
             .with_protocol_version(ProtocolVersion::V_2026_07_28)
             .with_instructions(
-                "Zi Wei Dou Shu (紫微斗数) chart facts, open knowledge pack, classical texts, Zhongzhou school notes, Zhu Yunshan's North/South school notes, and Nishi Tianji reference; the reading is yours. \
+                "Zi Wei Dou Shu (紫微斗数) chart facts, open knowledge pack, classical texts, Zhongzhou school notes, Zhu Yunshan's North/South school notes, Shenggu's Ziwei Xingjue, and Nishi Tianji reference; the reading is yours. \
                  Chart facts are computed, not recalled: never state a star, palace, mutagen or pattern the tools did not return. \
                  If the birth date, calendar, hour or gender is missing, ask for all of it in one friendly question instead of guessing; \
                  23:00-23:59 is time_index 12, not 0. \
@@ -310,7 +328,8 @@ impl ServerHandler for ZiweiMcp {
                  ziwei_find_birth_by_bazi, ziwei_get_topic_palaces, ziwei_list_knowledge, ziwei_lookup_knowledge, \
                  ziwei_search_classics (骨髓赋/全集/全书原文), ziwei_search_nishi_corpus (倪师天纪原话与时间码), \
                  ziwei_search_zhongzhou (王亭之中州派講義), ziwei_search_zhu_yunshan (朱雲山南北派斷訣), \
-                 ziwei_lookup_pattern_source (格局必须/加分/破格三层判读与典籍出处), ziwei_get_heming_guide (合盘与夫妻宫断语)."
+                 ziwei_search_shenggu (深谷老人紫微星訣), ziwei_lookup_pattern_source (格局必须/加分/破格三层判读与典籍出处), \
+                 ziwei_get_heming_guide (合盘与夫妻宫断语)."
                     .to_string(),
             )
     }
