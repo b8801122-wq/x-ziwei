@@ -11,7 +11,8 @@ use crate::chart::{
 use crate::corpus::{
     HemingGuideRequest, HemingGuideResponse, PatternSourceRequest, PatternSourceResponse,
     SearchClassicsRequest, SearchClassicsResponse, SearchNishiRequest, SearchNishiResponse,
-    get_heming_guide, lookup_pattern_source, search_classics, search_nishi_corpus,
+    SearchZhongzhouRequest, SearchZhongzhouResponse, get_heming_guide, lookup_pattern_source,
+    search_classics, search_nishi_corpus, search_zhongzhou_corpus,
 };
 use crate::error::{Error, ErrorCode};
 use crate::knowledge::{Catalog, Entries, Kind, PackInfo, catalog, lookup};
@@ -341,7 +342,16 @@ impl App {
         search_nishi_corpus(&req)
     }
 
-    /// 综合查询格局三层判读（必须/加分/破格）与古籍、《天纪》出处。
+    /// 檢索王亭之中州派講義（《初階講義》《深造講義上》《深造講義下》《王亭之談斗數》）。
+    pub fn search_zhongzhou_corpus(
+        &self,
+        req: SearchZhongzhouRequest,
+    ) -> Result<SearchZhongzhouResponse, Error> {
+        tracing::info!(tool = "ziwei_search_zhongzhou", query = %req.query, "zhongzhou");
+        search_zhongzhou_corpus(&req)
+    }
+
+    /// 综合查询格局三層判讀（必須/加分/破格）與古籍、《天紀》出处。
     pub fn lookup_pattern_source(
         &self,
         req: PatternSourceRequest,

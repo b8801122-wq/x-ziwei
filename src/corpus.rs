@@ -1,4 +1,4 @@
-//! 古籍原典、格局出處、合盤知識與倪海廈《天紀》語料檢索模組（純記憶體唯讀索引）。
+//! 古籍原典、格局出處、合盤知識、倪海廈《天紀》與王亭之中州派語料檢索模組（純記憶體唯讀索引）。
 
 use std::collections::HashMap;
 use std::fs;
@@ -65,6 +65,40 @@ pub struct NishiEntry {
     /// 條目類別（`口述` / `板书` / `原话`）。
     pub category: String,
     /// 原文內容。
+    pub text: String,
+}
+
+#[derive(Debug, Clone, Default, Deserialize)]
+struct ZhongzhouFile {
+    #[serde(default)]
+    entries: Vec<ZhongzhouEntry>,
+}
+
+/// 單筆王亭之中州派講義段落。
+#[derive(Debug, Clone, Serialize, Deserialize, JsonSchema)]
+pub struct ZhongzhouEntry {
+    /// 條目編號。
+    pub id: String,
+    /// 流派標記（如 `中州派（王亭之）`）。
+    #[serde(default)]
+    pub school: String,
+    /// 講義篇章分類（如 `初階講義`、`深造講義上`、`深造講義下`、`王亭之談斗數`）。
+    pub section: String,
+    /// 原始文章編號。
+    #[serde(default)]
+    pub post_id: String,
+    /// 文章標題。
+    #[serde(default)]
+    pub title: String,
+    /// 原始檔案相對路徑。
+    #[serde(default)]
+    pub source_path: String,
+    /// 原始文章連結。
+    #[serde(default)]
+    pub url: String,
+    /// 段落序號。
+    pub seq: u32,
+    /// 講義段落內容。
     pub text: String,
 }
 
@@ -173,11 +207,38 @@ pub struct SearchNishiResponse {
     pub license_note: String,
 }
 
+/// `ziwei_search_zhongzhou` 入參。
+#[derive(Debug, Clone, Serialize, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+pub struct SearchZhongzhouRequest {
+    /// 查詢關鍵字（支援空白分隔多關鍵字 AND 檢索，例如「星系 事業宮」「借星」「文昌 考試」「廉相」）。
+    pub query: String,
+    /// 選填：限定篇章分類（如 `初階講義`、`深造講義上`、`深造講義下`、`王亭之談斗數`）。
+    #[serde(default)]
+    pub section: Option<String>,
+    /// 最多回傳筆數（預設 8，上限 25）。
+    #[serde(default)]
+    pub limit: Option<usize>,
+}
+
+/// `ziwei_search_zhongzhou` 回傳結果。
+#[derive(Debug, Clone, Serialize, Deserialize, JsonSchema)]
+pub struct SearchZhongzhouResponse {
+    /// 原始查詢字串。
+    pub query: String,
+    /// 流派標記。
+    pub school: String,
+    /// 符合條件的總筆數。
+    pub total_matched: usize,
+    /// 回傳的中州派講義段落清單。
+    pub hits: Vec<ZhongzhouEntry>,
+}
+
 /// `ziwei_lookup_pattern_source` 入參。
 #[derive(Debug, Clone, Serialize, Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
 pub struct PatternSourceRequest {
-    /// 格局名稱、星曜名稱或關鍵字（例如「君臣慶會」「石中隱玉」「羊陀夾忌」「火貪格」）。
+    /// 格局名稱、星曜名稱或關鍵字（例如「君臣慶會」「石中隱玉」「羊陀夾忌」「明珠出海」「火貪格」）。
     pub query: String,
     /// 最多回傳筆數（預設 8，上限 25）。
     #[serde(default)]
@@ -227,6 +288,7 @@ pub struct HemingGuideResponse {
 
 static CLASSICS_CACHE: OnceLock<Vec<ClassicEntry>> = OnceLock::new();
 static NISHI_CACHE: OnceLock<Vec<NishiEntry>> = OnceLock::new();
+static ZHONGZHOU_CACHE: OnceLock<Vec<ZhongzhouEntry>> = OnceLock::new();
 static PATTERNS_CACHE: OnceLock<PatternsCatalogFile> = OnceLock::new();
 
 fn data_dir() -> PathBuf {
@@ -266,6 +328,22 @@ fn load_nishi() -> &'static [NishiEntry] {
             Some(file) => file.entries,
             None => {
                 tracing::warn!(?path, "nishi_corpus.json not found or invalid");
+                Vec::new()
+            }
+        }
+    })
+}
+
+fn load_zhongzhou() -> &'static [ZhongzhouEntry] {
+    ZHONGZHOU_CACHE.get_or_init(|| {
+        let path = data_dir().join("zhongzhou_corpus.json");
+        match fs::read_to_string(&path)
+            .ok()
+            .and_then(|s| serde_json::from_str::<ZhongzhouFile>(&s).ok())
+        {
+            Some(file) => file.entries,
+            None => {
+                tracing::warn!(?path, "zhongzhou_corpus.json not found or invalid");
                 Vec::new()
             }
         }
@@ -314,6 +392,7 @@ fn normalize_zh(input: &str) -> String {
             '龜' => '龟', '禪' => '禅', '單' => '单', '驗' => '验', '證' => '证', '設' => '设',
             '簡' => '简', '萬' => '万', '復' => '复', '複' => '复', '惡' => '恶', '兇' => '凶',
             '澤' => '泽', '進' => '进', '達' => '达', '盤' => '盘', '藥' => '药', '術' => '术',
+            '洲' => '州', '躔' => '缠', '鋮' => '钺',
             _ => c.to_ascii_lowercase(),
         })
         .collect()
@@ -403,6 +482,42 @@ pub fn search_nishi_corpus(req: &SearchNishiRequest) -> Result<SearchNishiRespon
         total_matched,
         hits: matched,
         license_note: "倪海廈《天紀》原話語料採用 CC BY-NC-SA 4.0（僅限非商業學習研究引用）。".to_string(),
+    })
+}
+
+/// 檢索王亭之中州派講義（《初階講義》《深造講義上》《深造講義下》《王亭之談斗數》）。
+pub fn search_zhongzhou_corpus(req: &SearchZhongzhouRequest) -> Result<SearchZhongzhouResponse, Error> {
+    let terms = split_terms(&req.query);
+    if terms.is_empty() {
+        return Err(Error::invalid_argument("query cannot be empty"));
+    }
+    let limit = req.limit.unwrap_or(DEFAULT_LIMIT).clamp(1, MAX_LIMIT);
+    let sec_filter = req.section.as_deref().map(normalize_zh);
+
+    let mut matched: Vec<ZhongzhouEntry> = load_zhongzhou()
+        .iter()
+        .filter(|e| {
+            if let Some(ref sec) = sec_filter {
+                if !normalize_zh(&e.section).contains(sec)
+                    && !normalize_zh(&e.title).contains(sec)
+                {
+                    return false;
+                }
+            }
+            let combined = format!("{} {} {}", e.section, e.title, e.text);
+            matches_all(&combined, &terms)
+        })
+        .cloned()
+        .collect();
+
+    let total_matched = matched.len();
+    matched.truncate(limit);
+
+    Ok(SearchZhongzhouResponse {
+        query: req.query.clone(),
+        school: "中州派（王亭之）".to_string(),
+        total_matched,
+        hits: matched,
     })
 }
 

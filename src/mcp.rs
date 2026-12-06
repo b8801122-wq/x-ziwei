@@ -15,6 +15,7 @@ use serde_json::json;
 use crate::birth::BaziRequest;
 use crate::corpus::{
     HemingGuideRequest, PatternSourceRequest, SearchClassicsRequest, SearchNishiRequest,
+    SearchZhongzhouRequest,
 };
 use crate::error::Error;
 use crate::service::{
@@ -222,6 +223,24 @@ impl ZiweiMcp {
     }
 
     #[tool(
+        name = "ziwei_search_zhongzhou",
+        title = "检索王亭之中州派講義",
+        description = "检索中州派（王亭之）《初階講義》《深造講義上》《深造講義下》《王亭之談斗數》講義段落，支援繁簡容錯與多關鍵字查詢及篇章篩選（如「星系 事業宮」「借星」「文昌 考試」「廉相」）。解盤引用時請明確標註為中州派（王亭之）視角。",
+        annotations(
+            read_only_hint = true,
+            destructive_hint = false,
+            idempotent_hint = true,
+            open_world_hint = false
+        )
+    )]
+    async fn ziwei_search_zhongzhou(
+        &self,
+        Parameters(req): Parameters<SearchZhongzhouRequest>,
+    ) -> Result<CallToolResult, McpError> {
+        Ok(json_result(self.app.search_zhongzhou_corpus(req)))
+    }
+
+    #[tool(
         name = "ziwei_lookup_pattern_source",
         title = "格局三层判读与典籍出处",
         description = "输入格局名称或星曜组合（如「君臣庆会」「石中隐玉」「羊陀夹忌」「明珠出海」「火贪格」），一次返回格局的「必须条件 / 加分项 / 破格警示」三层判读标准、古籍出处，以及《全书》《全集》《骨髓赋》与倪师《天纪》交叉原文佐证。",
@@ -265,14 +284,14 @@ impl ServerHandler for ZiweiMcp {
             .with_server_info(Implementation::new("x-ziwei", env!("CARGO_PKG_VERSION")))
             .with_protocol_version(ProtocolVersion::V_2026_07_28)
             .with_instructions(
-                "Zi Wei Dou Shu (紫微斗数) chart facts, open knowledge pack, classical texts, and Nishi Tianji reference; the reading is yours. \
+                "Zi Wei Dou Shu (紫微斗数) chart facts, open knowledge pack, classical texts, Zhongzhou school notes, and Nishi Tianji reference; the reading is yours. \
                  Chart facts are computed, not recalled: never state a star, palace, mutagen or pattern the tools did not return. \
                  If the birth date, calendar, hour or gender is missing, ask for all of it in one friendly question instead of guessing; \
                  23:00-23:59 is time_index 12, not 0. \
                  Tools: ziwei_get_natal_chart, ziwei_get_horoscope, ziwei_get_decadal_overview, ziwei_get_yearly_overview, \
                  ziwei_find_birth_by_bazi, ziwei_get_topic_palaces, ziwei_list_knowledge, ziwei_lookup_knowledge, \
                  ziwei_search_classics (骨髓赋/全集/全书原文), ziwei_search_nishi_corpus (倪师天纪原话与时间码), \
-                 ziwei_lookup_pattern_source (格局必须/加分/破格三层判读与典籍出处), ziwei_get_heming_guide (合盘与夫妻宫断语)."
+                 ziwei_search_zhongzhou (王亭之中州派講義), ziwei_lookup_pattern_source (格局必须/加分/破格三层判读与典籍出处), ziwei_get_heming_guide (合盘与夫妻宫断语)."
                     .to_string(),
             )
     }
